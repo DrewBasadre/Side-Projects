@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +25,7 @@ import java.util.Locale
 @Composable
 fun AddCropScreen(
     onCropCreated: () -> Unit,
+    onBack: () -> Unit = {},
     viewModel: AddCropViewModel = hiltViewModel()
 ) {
     var cropName         by remember { mutableStateOf("") }
@@ -38,8 +40,19 @@ fun AddCropScreen(
 
     Scaffold(
         topBar = {
+            // ── Sub-screen back navigation — Material Design guideline:
+            // Bottom nav tabs must NOT show a back arrow. Only sub-screens
+            // (navigated via navController.navigate()) should show one.
             TopAppBar(
                 title = { Text("New Crop", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector        = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )

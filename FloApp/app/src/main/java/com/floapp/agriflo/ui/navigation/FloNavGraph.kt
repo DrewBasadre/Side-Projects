@@ -48,6 +48,7 @@ fun FloNavGraph(
         FloDestination.CropWheel.route,
         FloDestination.Logging.route,
         FloDestination.HarvestForecast.route,
+        FloDestination.Profile.route,
     )
 
     CompositionLocalProvider(LocalLanguage provides language) {
@@ -109,6 +110,13 @@ fun FloNavGraph(
                             navController.navigate(FloDestination.CropWheel.createRoute(cropId))
                         },
                         onAddCrop      = { navController.navigate(FloDestination.AddCrop.route) },
+                        onOpenSettings = { navController.navigate(FloDestination.Settings.route) },
+                        onOpenProfile  = { navController.navigate(FloDestination.Profile.route) }
+                    )
+                }
+                composable(FloDestination.Profile.route) {
+                    ProfileScreen(
+                        onBack         = { navController.popBackStack() },
                         onOpenSettings = { navController.navigate(FloDestination.Settings.route) }
                     )
                 }
@@ -116,7 +124,10 @@ fun FloNavGraph(
                     SettingsScreen(onBack = { navController.popBackStack() })
                 }
                 composable(FloDestination.AddCrop.route) {
-                    AddCropScreen(onCropCreated = { navController.popBackStack() })
+                    AddCropScreen(
+                        onCropCreated = { navController.popBackStack() },
+                        onBack        = { navController.popBackStack() }
+                    )
                 }
                 composable(FloDestination.CropWheel.route) { backStack ->
                     val cropId = backStack.arguments?.getString("cropId") ?: return@composable

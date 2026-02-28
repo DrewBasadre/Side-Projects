@@ -21,6 +21,7 @@ sealed class FloDestination(val route: String) {
     object LandData : FloDestination("land_data")
     object AddCrop : FloDestination("add_crop")
     object Settings : FloDestination("settings")
+    object Profile  : FloDestination("profile")
 }
 
 data class BottomNavItem(

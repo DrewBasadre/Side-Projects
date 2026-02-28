@@ -30,6 +30,7 @@ fun HomeScreen(
     onCropSelected: (String) -> Unit,
     onAddCrop: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenProfile: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val crops by viewModel.crops.collectAsStateWithLifecycle()
@@ -61,8 +62,25 @@ fun HomeScreen(
                         )
                     }
                 },
-                // ⚙️ settings icon — navigates to Settings screen
                 actions = {
+                    // Avatar button — navigates to Profile sub-screen
+                    IconButton(onClick = onOpenProfile) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text  = "EB",          // Farmer's initials
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    // ⚙️ settings icon — navigates to Settings screen
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             imageVector = Icons.Filled.Settings,

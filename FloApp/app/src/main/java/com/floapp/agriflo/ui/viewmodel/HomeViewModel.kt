@@ -19,6 +19,19 @@ class HomeViewModel @Inject constructor(
 
     val crops: StateFlow<List<Crop>> = cropRepository.getAllActiveCrops()
         .onStart { _isLoading.value = true }
-        .onEach { _isLoading.value = false }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .onEach  { _isLoading.value = false }
+        .stateIn(
+            scope            = viewModelScope,
+            // IMPORTANT: Eagerly — not WhileSubscribed.
+            // The splash screen reads isLoading.value synchronously in
+            // setKeepOnScreenCondition, which runs BEFORE setContent() / Compose.
+            // WhileSubscribed would never start the upstream Room Flow until
+            // there is a Compose subscriber, leaving isLoading = true forever
+            // and causing the splash screen to hang indefinitely.
+            // Eagerly starts the Flow the moment this ViewModel is created
+            // (inside MainActivity's `by viewModels()` call), so Room emits
+            // its first batch before setKeepOnScreenCondition even evaluates.
+            started          = SharingStarted.Eagerly,
+            initialValue     = emptyList()
+        )
 }

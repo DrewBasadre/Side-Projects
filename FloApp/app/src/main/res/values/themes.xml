@@ -1,9 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Minimal XML theme — Compose handles all actual theming via FloTheme.
-         Parent must be NoActionBar to avoid title bar appearing under Compose. -->
+
+    <!-- ── Base app theme ── Compose does all real theming; this just suppresses
+         the default ActionBar and sets a window background color while Compose loads. -->
     <style name="Theme.FloApp" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/flo_green_dark</item>
+        <!-- postSplashScreenTheme tells the splash API which theme to apply
+             once installSplashScreen() lets the Activity draw its Compose content. -->
+        <item name="postSplashScreenTheme">@style/Theme.FloApp</item>
     </style>
-</resources>
 
+    <!-- ── Splash Screen theme (androidx.core:core-splashscreen) ──────────────
+         Apply this in AndroidManifest.xml on MainActivity via android:theme.
+         After installSplashScreen() exits, the window theme automatically
+         switches back to Theme.FloApp (set via postSplashScreenTheme above).
+
+         Attributes:
+           windowSplashScreenBackground     — solid background colour shown behind the icon
+           windowSplashScreenAnimatedIcon   — the vector drawable displayed in the centre
+           windowSplashScreenIconBackgroundColor — pill/circle behind the icon (API 31+)
+    -->
+    <style name="Theme.FloApp.Splash" parent="Theme.SplashScreen">
+        <!-- Deep forest green — matches FloGreen700 / flo_green_dark -->
+        <item name="windowSplashScreenBackground">@color/flo_green_dark</item>
+        <!-- White leaf icon — same shape as the launcher foreground -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_leaf</item>
+        <!-- Subtle circle behind the icon; use mid-green for depth -->
+        <item name="windowSplashScreenIconBackgroundColor">@color/flo_green</item>
+        <!-- After splash, switch to the base app theme -->
+        <item name="postSplashScreenTheme">@style/Theme.FloApp</item>
+    </style>
+
+</resources>

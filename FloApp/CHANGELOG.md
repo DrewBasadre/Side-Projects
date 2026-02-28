@@ -4,6 +4,221 @@ All notable changes to this project are documented here, in reverse-chronologica
 
 ---
 
+## [1.4.0] — 2026-03-01 · Native Splash Screen & Farmer Profile Screen
+
+### Goal
+Two independent features delivered in one session:
+1. **Native Android Splash Screen** using `androidx.core:core-splashscreen` — displays the leaf logo on a dark-green background while Room DB loads on cold start.
+2. **Farmer Profile Screen** — a new sub-screen accessible via a circular avatar button in the Home TopAppBar, showing the farmer's name, location, badges, live farm stats, and a settings shortcut.
+
+---
+
+### New Files
+
+| File | Layer | Purpose |
+|---|---|---|
+| `res/drawable/ic_splash_leaf.xml` | Resources | White leaf vector icon (108 × 108 dp viewbox, same shape as the launcher foreground) used as `windowSplashScreenAnimatedIcon` |
+| `ui/viewmodel/ProfileViewModel.kt` | UI | Derives `FarmerStats` (active crops, total land ha, log count) from `CropRepository.getAllActiveCrops()` Flow via `map {}` — no extra DB queries |
+| `ui/screens/ProfileScreen.kt` | UI | Full farmer profile composable — see **Feature 2** below |
+
+---
+
+### Modified Files
+
+| File | What Changed |
+|---|---|
+| `gradle/libs.versions.toml` | Added `splashscreen = "1.0.1"` version + `core-splashscreen` library entry |
+| `app/build.gradle.kts` | Added `implementation(libs.core.splashscreen)` to Core dependencies |
+| `res/values/themes.xml` | Added `Theme.FloApp.Splash` (parent `Theme.SplashScreen`); added `postSplashScreenTheme` to base `Theme.FloApp` |
+| `AndroidManifest.xml` | Changed `MainActivity` `android:theme` from `Theme.FloApp` → `Theme.FloApp.Splash` |
+| `MainActivity.kt` | Added `installSplashScreen()` before `super.onCreate()`; wired `setKeepOnScreenCondition` to `HomeViewModel.isLoading` |
+| `ui/navigation/FloDestination.kt` | Added `object Profile : FloDestination("profile")` |
+| `ui/navigation/FloNavGraph.kt` | Added `FloDestination.Profile.route` to `showBottomBar` exclusion list; added `composable(Profile.route)` calling `ProfileScreen`; added `onOpenProfile` lambda to `HomeScreen` call |
+| `ui/screens/HomeScreen.kt` | Added `onOpenProfile` parameter; added circular "EB" initials `IconButton` in the TopAppBar `actions` block (left of the Settings gear) |
+
+---
+
+### Feature Details
+
+#### Feature 1 — Native Android Splash Screen
+
+| Component | Detail |
+|---|---|
+| **Dependency** | `androidx.core:core-splashscreen:1.0.1` — back-ports the Android 12 splash screen API to API 23+ |
+| **Icon** | `@drawable/ic_splash_leaf` — white leaf vector (same teardrop path as the launcher foreground) |
+| **Background** | `@color/flo_green_dark` (`#1B5E20`) — deep forest green matching `FloGreen700` |
+| **Icon background** | `@color/flo_green` (`#2E7D32`) — mid-green circle behind the icon (API 31+, ignored on older) |
+| **`Theme.FloApp.Splash`** | `parent = Theme.SplashScreen`; sets the three `windowSplashScreen*` attributes + `postSplashScreenTheme = @style/Theme.FloApp` |
+| **`postSplashScreenTheme`** | Also set on `Theme.FloApp` itself so the window theme chain is valid in both directions |
+| **`AndroidManifest.xml`** | `activity android:theme` changed to `Theme.FloApp.Splash` — this is required for the SplashScreen API to activate |
+| **`MainActivity.kt`** | `installSplashScreen()` called **before** `super.onCreate()` as required by the API; `by viewModels()` used (not `hiltViewModel()`) because this is Activity scope |
+| **`setKeepOnScreenCondition`** | Returns `homeViewModel.isLoading.value`; evaluated on every frame — splash stays visible until `HomeViewModel.crops` Flow emits its first Room batch (typically < 500 ms), then exits with the default scale-up animation |
+
+**Why `HomeViewModel` and not `AppViewModel`?**
+`AppViewModel` only holds language state. `HomeViewModel.isLoading` is the earliest signal that Room is warmed up and crop data is ready to render — so it is the correct condition to gate the splash on.
+
+---
+
+#### Feature 2 — Farmer Profile Screen
+
+##### Entry Point — `HomeScreen.kt`
+- New `onOpenProfile: () -> Unit` parameter added.
+- A circular 32 dp `IconButton` showing the initials **"EB"** (white text, `primary` background) was added to the TopAppBar `actions` block, left of the Settings gear.
+- Tapping it calls `onOpenProfile`, which in `FloNavGraph` navigates to `FloDestination.Profile.route`.
+
+##### ProfileScreen — `ProfileScreen.kt`
+
+**Profile Header**
+- Full-width `Box` with a vertical `Brush.verticalGradient` from `primaryContainer` → `surface`.
+- **88 dp circular avatar** — `Brush.linearGradient(primary → tertiary)` background with **"EB"** initials in bold white `headlineMedium`.
+- **Name** (`FARMER_NAME = "Ethan Baltazar"`) in `headlineSmall` bold.
+- **Location row** — `LocationOn` icon (14 dp) + `"Nueva Ecija, Philippines"` in 70% opacity text.
+- **Badge row** — two `AssistChip`:
+  - `"✅  Verified Farmer"` on `primaryContainer` background.
+  - `"🌿  PhilGAP Ready"` on `tertiaryContainer` background.
+
+**Farm Stats Dashboard**
+- `StatsRow` — three `ElevatedCard` stat tiles in a `Row(weight = 1f each)`:
+  | Card | Value source |
+  |---|---|
+  | 🌾 **Active Crops** | `stats.activeCrops` (`FarmerStats.activeCrops`) |
+  | 📐 **Hectares** | `String.format("%.1f", stats.totalLandHa)` |
+  | 📋 **Logs** | `stats.totalLogs` (placeholder `0`, TODO: wire to `CropLogDao`) |
+- Values update live via `ProfileViewModel.stats` StateFlow.
+
+**List Sections**
+Each item is a `Surface(onClick)` with a colored icon bubble (12% alpha tinted background), bold label, sublabel, and a `ArrowForwardIos` chevron. A `HorizontalDivider` below each item (starting at icon right edge) matches standard Material list style.
+
+| Item | Icon | Action |
+|---|---|---|
+| Farm Details & Soil Type | `Landscape` (primary) | TODO: navigate to Land Data |
+| Export Data for Insurance (PDF) | `PictureAsPdf` (tertiary) | TODO: navigate to Digital Receipts export |
+| App Settings | `Settings` (secondary) | Calls `onOpenSettings → navController.navigate(Settings)` |
+| About Ani.PH | `Info` (outline) | Static — shows version + attribution |
+
+**TopAppBar** — `Icons.AutoMirrored.Filled.ArrowBack` navigates to `navController.popBackStack()`. No bottom nav bar (`Profile` added to `showBottomBar` exclusion list in `FloNavGraph`).
+
+##### ProfileViewModel — `ProfileViewModel.kt`
+- Injects `CropRepository` (already exists — no new DI module needed).
+- `crops: StateFlow<List<Crop>>` — from `cropRepository.getAllActiveCrops()`.
+- `stats: StateFlow<FarmerStats>` — derived via `crops.map { ... }` with `sumOf { it.landAreaHa }` for total land.
+- `FarmerStats(activeCrops, totalLandHa, totalLogs)` data class.
+- No Room migrations — reuses the existing `CropRepository` interface.
+
+---
+
+## [1.3.0] — 2026-03-01 · ML Kit OCR, Leaf Loader, AI Chat Redesign & Back Navigation
+
+### Goal
+Four independent improvements delivered in one session:
+1. Wire the existing ML Kit dependency to a real OCR pipeline in the Digital Receipts tab.
+2. Create a reusable animated leaf loading component to replace `CircularProgressIndicator`.
+3. Redesign the AI Assistant screen with a premium modern chat interface.
+4. Standardize back-navigation `TopAppBar` on all sub-screens.
+
+---
+
+### New Files
+
+| File | Layer | Purpose |
+|---|---|---|
+| `ui/components/LeafLoadingIndicator.kt` | UI | Reusable animated leaf composable — `Icons.Rounded.Eco` pulses (scale 0.85→1.15, 900 ms) and sways (rotate −12°→+12°, 1100 ms) via `rememberInfiniteTransition`. Accepts `size`, `tint`, and optional `label`. Drop-in replacement for `CircularProgressIndicator`. |
+
+---
+
+### Modified Files
+
+| File | What Changed |
+|---|---|
+| `ui/viewmodel/DigitalResiboViewModel.kt` | Full rewrite — see **Feature 1** below |
+| `ui/screens/DigitalResiboScreen.kt` | Full rewrite — see **Feature 1** below |
+| `ui/screens/AIAssistantScreen.kt` | Full redesign — see **Feature 3** below |
+| `ui/screens/AddCropScreen.kt` | Added `onBack` parameter + `Icons.AutoMirrored.Filled.ArrowBack` in `TopAppBar.navigationIcon` — see **Feature 4** below |
+| `ui/navigation/FloNavGraph.kt` | Passes `onBack = { navController.popBackStack() }` to `AddCropScreen` |
+
+---
+
+### Feature Details
+
+#### Feature 1 — ML Kit OCR (Digital Receipt Scanner)
+
+##### ViewModel — `DigitalResiboViewModel.kt`
+- **`OcrState` sealed interface** added:
+
+  | State | When shown |
+  |---|---|
+  | `Idle` | No active OCR session |
+  | `Processing` | Image picked, ML Kit running |
+  | `Success(rawText)` | ML Kit returned text |
+  | `Error(message)` | ML Kit or decode failure |
+
+- **`processImageBitmap(bitmap: Bitmap)`** — public entry point called from the Screen after the Activity result lands. Sets state to `Processing`, calls `runOcr()`, then transitions to `Success` or `Error`.
+- **`runOcr(bitmap)`** — private suspend function. Uses `TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)` (bundled Latin model, fully offline). Bridges the ML Kit listener API into a coroutine via `suspendCancellableCoroutine`. Closes the recognizer in both the success/failure and cancellation paths to avoid native memory leaks.
+- **`saveReceiptFromOcr(rawText)`** — heuristic parser: first non-blank line → `productName`; regex `PHP|₱|P \d+` → `costPhp`. Inserts a `FertilizerReceiptEntity` into Room automatically.
+- **`clearOcrResult()`** — resets `OcrState` to `Idle` (bound to the dismiss × button on the result card).
+- Removed the old stub `startOcrCapture()` method.
+
+##### Screen — `DigitalResiboScreen.kt`
+- **Source picker dialog** — `AlertDialog` presented before any launcher fires; user chooses *Take Photo* or *Choose from Gallery*.
+- **Camera launcher** — `ActivityResultContracts.TakePicturePreview` → returns a `Bitmap` thumbnail directly; passes it to `viewModel.processImageBitmap()`.
+- **Gallery launcher** — `ActivityResultContracts.PickVisualMedia(ImageOnly)` → returns a `Uri`; decoded to `Bitmap` via `ImageDecoder.decodeBitmap()` (API 28+) or `MediaStore.Images.Media.getBitmap()` (legacy fallback).
+- **OCR state card** — `AnimatedVisibility(fadeIn + expandVertically)` wrapping an `ElevatedCard`:
+  - `Processing` → `LeafLoadingIndicator(label = "Reading your receipt…")` replaces old `CircularProgressIndicator`.
+  - `Success` → extracted text displayed inside a `Surface(surfaceVariant)` block; green confirmation message; dismiss `×` button.
+  - `Error` → red `ErrorOutline` icon + message + dismiss `×` button.
+- FAB changed from `CameraAlt` to `DocumentScanner` icon and opens the source picker dialog instead of directly firing the camera.
+- TopAppBar subtitle "ML Kit · OCR Scanner" added.
+
+---
+
+#### Feature 2 — `LeafLoadingIndicator` Composable
+
+- **Location**: `ui/components/LeafLoadingIndicator.kt` (new package `ui/components/`).
+- Single `rememberInfiniteTransition` drives **two simultaneous animations**:
+  - **Scale** — `0.85f → 1.15f`, `tween(900ms, FastOutSlowInEasing)`, `RepeatMode.Reverse`.
+  - **Rotation** — `−12° → +12°`, `tween(1100ms, LinearOutSlowInEasing)`, `RepeatMode.Reverse`.
+  - The 200 ms period difference makes the two animations feel organic rather than mechanically synchronized.
+- Parameters: `modifier`, `size: Dp = 48.dp`, `tint: Color = primary`, `label: String? = null`.
+- Used in:
+  - `DigitalResiboScreen` — OCR processing state.
+  - `AIAssistantScreen` — AI typing bubble.
+
+---
+
+#### Feature 3 — AI Assistant Screen UI Polish
+
+- **Quick Questions** — converted from a 2-column `chunked(2)` grid to a single `LazyRow` of `ElevatedFilterChip` components with `Lightbulb` leading icons. Only visible when `messages.isEmpty()`. Added 2 extra chips (soil and irrigation questions) for a total of 6.
+- **Welcome state** — a centered empty-state composable (emoji + title + hint) shown when `messages.isEmpty()`, replacing the "nothing here" implied blank space.
+- **Chat bubbles** — migrated from `Card` to `Surface` with asymmetric `RoundedCornerShape` matching standard chat apps:
+  - User messages: right-aligned, `topEnd = 4.dp` flat corner, `colorScheme.primary` background, `onPrimary` text.
+  - AI messages: left-aligned, `topStart = 4.dp` flat corner, `colorScheme.surfaceVariant` background, `onSurface` text.
+  - **AI avatar** — 28 dp `CircleShape` box with `primaryContainer` background and 🌾 emoji.
+  - **User avatar** — 28 dp `CircleShape` box with `primary` background and `Icons.Filled.Person` icon.
+- **Typing indicator** — `LeafLoadingIndicator(size = 26.dp, label = "Flo AI is thinking…")` inside a matching surfaceVariant bubble, replacing the old `CircularProgressIndicator + Text` row.
+- **Input area**:
+  - `OutlinedTextField` with `RoundedCornerShape(28.dp)` — pill shape.
+  - Circular `FilledIconButton` (size 36 dp, `CircleShape`) embedded in the `trailingIcon` slot — no external send button.
+  - Uses `Icons.AutoMirrored.Filled.Send` (fixes the deprecated `Icons.Filled.Send` warning).
+  - `Shadow elevation = 12.dp` on the input `Surface` for depth.
+- **Header** — `SmartToy` icon replaced with an in-header gradient avatar bubble; online/offline status shown as a colored dot + label.
+
+---
+
+#### Feature 4 — Sub-Screen Back Navigation Standard
+
+**Material Design rule enforced**: bottom nav tabs never show a back arrow. Only screens reached via `navController.navigate()` (sub-screens) show one.
+
+- **`AddCropScreen`**:
+  - Added `onBack: () -> Unit = {}` parameter.
+  - `TopAppBar.navigationIcon` set to `IconButton { Icon(Icons.AutoMirrored.Filled.ArrowBack) }`.
+  - Comment block added explaining the guideline for future contributors.
+- **`FloNavGraph`**:
+  - `AddCropScreen(onBack = { navController.popBackStack() })` wired.
+- Sub-screens already compliant (had back arrows before this session): `SettingsScreen`, `LoggingScreen`, `HarvestForecastScreen`, `CropWheelScreen` (uses FAB back pattern).
+- `showBottomBar` exclusion list in `FloNavGraph` already hides the bottom nav on all these sub-screens, completing the full Material Design pattern.
+
+---
+
 ## [1.2.0] — 2026-02-28 · UI/UX Polish — Navigation, Headers & Cards
 
 ### Goal
