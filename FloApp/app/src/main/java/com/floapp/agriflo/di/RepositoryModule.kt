@@ -27,4 +27,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindHarvestForecastRepository(impl: HarvestForecastRepositoryImpl): HarvestForecastRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMarketPriceRepository(impl: MarketPriceRepositoryImpl): MarketPriceRepository
 }

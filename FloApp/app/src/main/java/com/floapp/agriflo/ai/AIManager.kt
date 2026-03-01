@@ -62,11 +62,11 @@ class AIManager @Inject constructor(
 }
 
 enum class AIQueryType(val requiresCloudAI: Boolean) {
-    AGRONOMIC_TEXT(requiresCloudAI = false),          // "When should I plant rice?" → Tier 1
+    AGRONOMIC_TEXT(requiresCloudAI = true),           // Routed to Tier 2 (Cloud)
     DISEASE_DETECTION_IMAGE(requiresCloudAI = true),  // Image analysis → Tier 2
-    FINANCIAL_EXPLANATION(requiresCloudAI = true),     // "Why is my profit low?" → Tier 2
-    PEST_IDENTIFICATION(requiresCloudAI = false),      // Common pests → Tier 1
-    WEATHER_EXPLANATION(requiresCloudAI = false)       // Weather advisory detail → Tier 1
+    FINANCIAL_EXPLANATION(requiresCloudAI = true),    // "Why is my profit low?" → Tier 2
+    PEST_IDENTIFICATION(requiresCloudAI = true),      // Routed to Tier 2 (Cloud)
+    WEATHER_EXPLANATION(requiresCloudAI = true)       // Routed to Tier 2 (Cloud)
 }
 
 data class AIResponse(

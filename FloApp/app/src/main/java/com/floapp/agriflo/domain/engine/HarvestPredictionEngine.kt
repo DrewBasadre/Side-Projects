@@ -33,11 +33,12 @@ class HarvestPredictionEngine @Inject constructor(
     fun computeForecast(
         crop: Crop,
         fertilizerCostPhp: Double,
+        pesticideCostPhp: Double,
         recentWeatherData: List<WeatherData> = emptyList(),
-        farmGatePriceOverride: Double? = null
+        liveMarketPricePhp: Double? = null
     ): HarvestForecast {
         val baseline = getBaselineYield(crop.cropType)
-        val farmGatePrice = farmGatePriceOverride ?: baseline.estimatedFarmGatePricePhpPerKg
+        val farmGatePrice = liveMarketPricePhp ?: baseline.estimatedFarmGatePricePhpPerKg
         val weatherRisk = weatherInterpreter.computeWeatherRiskFactor(recentWeatherData)
         val fertilizerCompliance = computeFertilizerComplianceScore(fertilizerCostPhp, crop.landAreaHa, crop.cropType)
 
@@ -49,7 +50,9 @@ class HarvestPredictionEngine @Inject constructor(
 
         val projectedRevenuePhp = projectedYieldKg * farmGatePrice
         val otherInputCostPhp = computeOtherInputCost(crop.landAreaHa, crop.cropType)
-        val projectedCostPhp = fertilizerCostPhp + otherInputCostPhp
+        
+        val seedCostPhp = crop.baseSeedCostPhp
+        val projectedCostPhp = seedCostPhp + fertilizerCostPhp + pesticideCostPhp + otherInputCostPhp
         val netProfitPhp = projectedRevenuePhp - projectedCostPhp
 
         // Risk score combines weather risk and profitability risk
@@ -68,7 +71,9 @@ class HarvestPredictionEngine @Inject constructor(
             cropType = crop.cropType,
             averageYieldKgPerHa = baseline.baselineYieldKgPerHa,
             farmGatePricePhpPerKg = farmGatePrice,
+            seedCostPhp = seedCostPhp,
             fertilizerCostPhp = fertilizerCostPhp,
+            pesticideCostPhp = pesticideCostPhp,
             otherInputCostPhp = otherInputCostPhp,
             weatherRiskFactor = weatherRisk,
             fertilizerComplianceScore = fertilizerCompliance
@@ -104,6 +109,7 @@ class HarvestPredictionEngine @Inject constructor(
             CropType.FRUIT -> 10_000.0
             CropType.SUGARCANE -> 7_000.0
             CropType.CASSAVA -> 4_000.0
+            CropType.OTHER -> 5_000.0
         }
         val expectedTotal = expectedCostPerHa * landAreaHa
         return (actualFertilizerCostPhp / expectedTotal).coerceIn(0.0, 1.0)
@@ -121,6 +127,7 @@ class HarvestPredictionEngine @Inject constructor(
             CropType.FRUIT -> 20_000.0
             CropType.SUGARCANE -> 22_000.0
             CropType.CASSAVA -> 12_000.0
+            CropType.OTHER -> 15_000.0
         }
         return laborAndMiscPerHa * landAreaHa
     }
@@ -140,5 +147,6 @@ class HarvestPredictionEngine @Inject constructor(
         CropType.FRUIT -> CropBaseline(10_000.0, 25.0)      // Mango, banana avg
         CropType.SUGARCANE -> CropBaseline(60_000.0, 2.5)   // ~60 MT/ha
         CropType.CASSAVA -> CropBaseline(15_000.0, 4.5)     // ~15 MT/ha
+        CropType.OTHER -> CropBaseline(5_000.0, 20.0)       // Generic baseline
     }
 }

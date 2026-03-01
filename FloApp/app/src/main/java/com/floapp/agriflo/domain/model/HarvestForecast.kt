@@ -32,7 +32,9 @@ data class ForecastAssumptions(
     val cropType: CropType,
     val averageYieldKgPerHa: Double,    // Baseline yield for crop type in PH
     val farmGatePricePhpPerKg: Double,  // Current or estimated farm gate price
+    val seedCostPhp: Double,             // Base seed cost from Crop
     val fertilizerCostPhp: Double,       // Sum of fertilizer receipt logs
+    val pesticideCostPhp: Double,        // Sum of pesticide logs
     val otherInputCostPhp: Double,       // Estimated labor + misc
     val weatherRiskFactor: Double,       // 0.0–1.0 from WeatherInterpreter
     val fertilizerComplianceScore: Double // 0.0–1.0 based on log completeness

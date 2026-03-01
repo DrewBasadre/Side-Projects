@@ -38,6 +38,30 @@ interface CropLogDao {
     @Query("SELECT * FROM crop_logs WHERE cropId = :cropId AND logType = 'FERTILIZER' AND isDeleted = 0 ORDER BY timestamp DESC")
     suspend fun getFertilizerLogsForCrop(cropId: String): List<CropLogEntity>
 
+    @Query("SELECT * FROM crop_logs WHERE cropId = :cropId AND logType IN ('FERTILIZER','PESTICIDE') AND isDeleted = 0 ORDER BY timestamp DESC")
+    fun getFarmInputsForCrop(cropId: String): Flow<List<CropLogEntity>>
+
+    @Query("SELECT * FROM crop_logs WHERE cropId = :cropId AND logType IN ('FERTILIZER','PESTICIDE') AND isDeleted = 0 ORDER BY timestamp DESC")
+    suspend fun getFarmInputsForCropOnce(cropId: String): List<CropLogEntity>
+
+    @Query("UPDATE crop_logs SET productName = :productName, unitCostPhp = :unitCostPhp, govtApproved = :govtApproved, remarks = :remarks, unit = :unit, quantity = :quantity, updatedAt = :now WHERE id = :id")
+    suspend fun updateLogDetails(
+        id: String,
+        productName: String,
+        unitCostPhp: Double,
+        govtApproved: Boolean,
+        remarks: String,
+        unit: String,
+        quantity: Double,
+        now: Long = System.currentTimeMillis()
+    )
+
+    @Query("SELECT * FROM crop_logs WHERE id = :id LIMIT 1")
+    suspend fun getLogById(id: String): CropLogEntity?
+
     @Query("SELECT COUNT(*) FROM crop_logs WHERE cropId = :cropId AND isDeleted = 0")
     suspend fun getLogCountForCrop(cropId: String): Int
+
+    @Query("SELECT SUM(quantity * unitCostPhp) FROM crop_logs WHERE cropId = :cropId AND logType = :logType AND isDeleted = 0")
+    suspend fun getTotalCostByType(cropId: String, logType: String): Double?
 }

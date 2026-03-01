@@ -78,14 +78,14 @@ object WeatherMockDataGenerator {
     }
 
     /**
-     * Produce 7 mock WeatherCacheEntity rows for the 7-day forecast,
+     * Produce 8 mock WeatherCacheEntity rows for the 8-day forecast (Today + 7 next days),
      * seeded when the real API hasn't responded yet.
      */
     fun generate7DayForecast(
         weatherInterpreter: WeatherInterpreter
     ): List<WeatherCacheEntity> {
         val today  = LocalDate.now()
-        return (0 until 7).map { offset ->
+        return (0 until 8).map { offset ->
             val date     = today.plusDays(offset.toLong())
             val isWet    = date.monthValue in 6..10
             val phase    = offset * 0.6

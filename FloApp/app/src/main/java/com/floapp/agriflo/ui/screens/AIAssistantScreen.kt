@@ -18,7 +18,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +34,13 @@ import com.floapp.agriflo.ai.AITier
 import com.floapp.agriflo.ui.components.LeafLoadingIndicator
 import com.floapp.agriflo.ui.viewmodel.AIAssistantViewModel
 import kotlinx.coroutines.launch
+
+// ── Shared Agri Brand Colors ──────────────────────────────────────────────────
+private val AgriGreen    = Color(0xFF1B5E20)   // Dark forest green
+private val AgriGold     = Color(0xFFFFD600)   // Bright gold accent
+private val AgriGreenL   = Color(0xFF2E7D32)   // Mid green
+private val AgriSurface  = Color(0xFFE8F5E9)   // Soft green backgrounds
+private val AgriTextDark = Color(0xFF1E1E1E)
 
 // ── Data model ─────────────────────────────────────────────────────────────────
 // Kept in the same file to avoid breaking AIAssistantViewModel's import.
@@ -61,57 +76,11 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Avatar bubble
-                        Box(
-                            Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.primary,
-                                            MaterialTheme.colorScheme.tertiary
-                                        )
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("🌾", style = MaterialTheme.typography.bodyLarge)
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                "Flo AI",
-                                style      = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (viewModel.isOnline) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.outline
-                                        )
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    if (viewModel.isOnline) "Online · Cloud AI" else "Offline · Local AI",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (viewModel.isOnline) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                )
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+            com.floapp.agriflo.ui.theme.BrandHeader(
+                title = "Agri AI",
+                subtitle = if (viewModel.isOnline) "Online · Cloud AI" else "Offline · Local AI",
+                leadingIconEmoji = "🌾",
+                showAvatar = false
             )
         }
     ) { paddingValues ->
@@ -132,7 +101,7 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                         "Quick Questions",
                         style      = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color      = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color      = AgriGreenL
                     )
                     Spacer(Modifier.height(8.dp))
                     LazyRow(
@@ -147,6 +116,7 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                                     Text(
                                         question,
                                         style  = MaterialTheme.typography.bodySmall,
+                                        color  = AgriGreenL,
                                         maxLines = 2
                                     )
                                 },
@@ -154,10 +124,14 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                                     Icon(
                                         Icons.Filled.Lightbulb,
                                         contentDescription = null,
+                                        tint = AgriGold,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
-                                modifier = Modifier.widthIn(max = 180.dp)
+                                modifier = Modifier.widthIn(max = 180.dp),
+                                colors = FilterChipDefaults.elevatedFilterChipColors(
+                                    containerColor = AgriSurface
+                                )
                             )
                         }
                     }
@@ -178,14 +152,15 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                     ) {
                         Text("🌾", style = MaterialTheme.typography.displayMedium)
                         Text(
-                            "Ask Flo anything",
+                            "Ask Agri anything",
                             style      = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             "Your AI farming assistant is ready.\nTap a quick question or type your own.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            color = AgriGreenL.copy(alpha = 0.8f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     }
                 }
@@ -222,11 +197,11 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                                         bottomStart = 18.dp,
                                         bottomEnd   = 18.dp
                                     ),
-                                    color      = MaterialTheme.colorScheme.surfaceVariant,
+                                    color      = AgriSurface,
                                     shadowElevation = 1.dp
                                 ) {
                                     Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                        LeafLoadingIndicator(size = 26.dp, label = "Flo AI is thinking…")
+                                        LeafLoadingIndicator(size = 26.dp, label = "Agri AI is thinking…")
                                     }
                                 }
                             }
@@ -251,7 +226,7 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                         onValueChange = { inputText = it },
                         placeholder   = {
                             Text(
-                                "Ask Flo anything…",
+                                "Ask Agri anything…",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
                             )
@@ -272,9 +247,9 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                                 modifier = Modifier.size(36.dp),
                                 shape    = CircleShape,
                                 colors   = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor   = MaterialTheme.colorScheme.onPrimary,
-                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                                    containerColor = AgriGreen,
+                                    contentColor   = Color.White,
+                                    disabledContainerColor = Color(0xFFE0E0E0)
                                 )
                             ) {
                                 Icon(
@@ -285,8 +260,9 @@ fun AIAssistantScreen(viewModel: AIAssistantViewModel = hiltViewModel()) {
                             }
                         },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor   = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                            focusedBorderColor   = AgriGreen,
+                            unfocusedBorderColor = Color(0xFFBDBDBD),
+                            cursorColor          = AgriGreen
                         )
                     )
                 }
@@ -316,19 +292,15 @@ private fun ChatBubble(message: ChatMessage) {
                 bottomStart = 18.dp,
                 bottomEnd   = 18.dp
             ),
-            color           = if (message.isUser)
-                                  MaterialTheme.colorScheme.primary
-                              else
-                                  MaterialTheme.colorScheme.surfaceVariant,
+            color           = if (message.isUser) AgriGreen else AgriSurface,
             shadowElevation = if (message.isUser) 3.dp else 1.dp,
             modifier        = Modifier.widthIn(max = 280.dp)
         ) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(
-                    message.text,
+                    text = parseSimpleMarkdown(message.text),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (message.isUser) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurface
+                    color = if (message.isUser) Color.White else AgriTextDark
                 )
                 message.tier?.let { tier ->
                     Spacer(Modifier.height(4.dp))
@@ -336,9 +308,9 @@ private fun ChatBubble(message: ChatMessage) {
                         if (tier == AITier.LOCAL) "📱 Offline AI" else "☁️ Cloud AI",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (message.isUser)
-                                    MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.65f)
+                                    Color.White.copy(alpha = 0.65f)
                                 else
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                    AgriTextDark.copy(alpha = 0.5f)
                     )
                 }
             }
@@ -359,7 +331,8 @@ private fun AiAvatar() {
         Modifier
             .size(28.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(Color.White)
+            .border(1.dp, AgriSurface, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text("🌾", style = MaterialTheme.typography.bodySmall)
@@ -372,14 +345,55 @@ private fun UserAvatar() {
         Modifier
             .size(28.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
+            .background(AgriGreen),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             Icons.Filled.Person,
             contentDescription = null,
-            tint     = MaterialTheme.colorScheme.onPrimary,
+            tint     = Color.White,
             modifier = Modifier.size(18.dp)
         )
+    }
+}
+
+// ── Markdown Parser ────────────────────────────────────────────────────────────
+
+@Composable
+fun parseSimpleMarkdown(text: String): AnnotatedString {
+    return buildAnnotatedString {
+        var currentIndex = 0
+        // Match **bold**, *italic*, and `code`
+        val pattern = Regex("(\\*\\*.*?\\*\\*|\\*[^*]+\\*|`.*?`)")
+        val matches = pattern.findAll(text)
+
+        for (match in matches) {
+            append(text.substring(currentIndex, match.range.first))
+            val matchText = match.value
+            when {
+                matchText.startsWith("**") && matchText.endsWith("**") -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                        append(matchText.drop(2).dropLast(2))
+                    }
+                }
+                matchText.startsWith("*") && matchText.endsWith("*") -> {
+                    withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                        append(matchText.drop(1).dropLast(1))
+                    }
+                }
+                matchText.startsWith("`") && matchText.endsWith("`") -> {
+                    withStyle(SpanStyle(
+                        fontFamily = FontFamily.Monospace,
+                        background = MaterialTheme.colorScheme.surfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )) {
+                        append(matchText.drop(1).dropLast(1))
+                    }
+                }
+                else -> append(matchText)
+            }
+            currentIndex = match.range.last + 1
+        }
+        append(text.substring(currentIndex, text.length))
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class FloDestination(val route: String) {
     object Home : FloDestination("home")
+    object Onboarding : FloDestination("onboarding")
     object CropWheel : FloDestination("crop_wheel/{cropId}") {
         fun createRoute(cropId: String) = "crop_wheel/$cropId"
     }
@@ -22,6 +23,10 @@ sealed class FloDestination(val route: String) {
     object AddCrop : FloDestination("add_crop")
     object Settings : FloDestination("settings")
     object Profile  : FloDestination("profile")
+    object FarmInputDetail : FloDestination("farm_input_detail/{cropId}/{logId}/{isFertilizer}") {
+        fun createRoute(cropId: String, logId: String, isFertilizer: Boolean) =
+            "farm_input_detail/$cropId/$logId/$isFertilizer"
+    }
 }
 
 data class BottomNavItem(
@@ -35,6 +40,6 @@ val bottomNavItems = listOf(
     BottomNavItem(FloDestination.DigitalResibo, Icons.Filled.Receipt, "Resibo", "Resibo"),
     BottomNavItem(FloDestination.Weather, Icons.Filled.Cloud, "Weather", "Panahon"),
     BottomNavItem(FloDestination.Home, Icons.Filled.Home, "Home", "Tahanan"),
-    BottomNavItem(FloDestination.AIAssistant, Icons.Filled.SmartToy, "Flo AI", "Flo AI"),
+    BottomNavItem(FloDestination.AIAssistant, Icons.Filled.SmartToy, "Agri AI", "Agri AI"),
     BottomNavItem(FloDestination.LandData, Icons.Filled.Landscape, "Land Data", "Lupain")
 )

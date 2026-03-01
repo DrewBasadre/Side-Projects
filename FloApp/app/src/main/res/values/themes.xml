@@ -3,7 +3,7 @@
 
     <!-- ── Base app theme ── Compose does all real theming; this just suppresses
          the default ActionBar and sets a window background color while Compose loads. -->
-    <style name="Theme.FloApp" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.FloApp" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/flo_green_dark</item>
         <!-- postSplashScreenTheme tells the splash API which theme to apply
              once installSplashScreen() lets the Activity draw its Compose content. -->

@@ -3,6 +3,7 @@ package com.floapp.agriflo.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import com.floapp.agriflo.domain.repository.LanguageRepository
 import com.floapp.agriflo.ui.theme.AppLanguage
+import com.floapp.agriflo.data.preference.ProfilePreferenceManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
@@ -22,7 +23,8 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    languageRepository: LanguageRepository
+    languageRepository: LanguageRepository,
+    private val profilePrefs: ProfilePreferenceManager
 ) : ViewModel() {
 
     /**
@@ -32,4 +34,7 @@ class AppViewModel @Inject constructor(
      * triggering recomposition in every active tab simultaneously.
      */
     val language: StateFlow<AppLanguage> = languageRepository.language
+
+    val isProfileCreated: Boolean
+        get() = profilePrefs.isProfileCreated
 }

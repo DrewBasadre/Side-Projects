@@ -10,10 +10,12 @@ import kotlinx.coroutines.flow.Flow
  */
 interface CropRepository {
     fun getAllActiveCrops(): Flow<List<Crop>>
+    fun getAllHarvestedCrops(): Flow<List<Crop>>
     fun getCropById(id: String): Flow<Crop?>
     suspend fun addCrop(crop: Crop)
     suspend fun createCrop(crop: Crop) = addCrop(crop) // backwards-compat alias
     suspend fun updateCrop(crop: Crop)
     suspend fun softDeleteCrop(id: String)
+    suspend fun harvestCrop(id: String)
     suspend fun getCropCount(): Int
 }

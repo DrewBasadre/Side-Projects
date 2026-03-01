@@ -36,4 +36,10 @@ interface CropDao {
 
     @Query("SELECT COUNT(*) FROM crops WHERE isActive = 1")
     suspend fun getActiveCropCount(): Int
+
+    @Query("SELECT * FROM crops WHERE isHarvested = 1 ORDER BY harvestedAt DESC")
+    fun getAllHarvestedCrops(): Flow<List<CropEntity>>
+
+    @Query("UPDATE crops SET isHarvested = 1, isActive = 0, harvestedAt = :timestamp, updatedAt = :timestamp WHERE id = :id")
+    suspend fun markCropHarvested(id: String, timestamp: Long = System.currentTimeMillis())
 }

@@ -13,7 +13,12 @@ data class CropLog(
     val quantity: Double? = null,
     val unit: String? = null,
     val timestamp: Long,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    // ── Farm-input detail fields (FERTILIZER / PESTICIDE logs only) ────────────
+    val productName: String? = null,
+    val unitCostPhp: Double? = null,
+    val govtApproved: Boolean? = null,
+    val remarks: String? = null
 )
 
 enum class LogType(

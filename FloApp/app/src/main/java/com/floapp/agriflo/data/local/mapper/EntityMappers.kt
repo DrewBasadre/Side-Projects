@@ -17,6 +17,12 @@ private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
 private val mapAdapter = moshi.adapter<Map<String, Int>>(
     com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, Int::class.javaObjectType)
 )
+private val customTasksAdapter = moshi.adapter<List<CropTask>>(
+    com.squareup.moshi.Types.newParameterizedType(List::class.java, CropTask::class.java)
+)
+private val stringSetAdapter = moshi.adapter<Set<String>>(
+    com.squareup.moshi.Types.newParameterizedType(Set::class.java, String::class.java)
+)
 
 // ─── CropEntity ↔ Crop ──────────────────────────────────────────────────────
 
@@ -37,9 +43,16 @@ fun CropEntity.toDomain(): Crop {
         stageDurations = stageDurations,
         cropType = CropType.valueOf(cropType),
         notes = notes,
+        seedAmount = seedAmount,
+        seedUnit = seedUnit,
+        seedCostPerUnit = seedCostPerUnit,
         isActive = isActive,
+        isHarvested = isHarvested,
+        harvestedAt = harvestedAt,
         isSynced = synced,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        customTasks = try { customTasksAdapter.fromJson(customTasksJson) ?: emptyList() } catch (e: Exception) { emptyList() },
+        completedRecommendedTasks = try { stringSetAdapter.fromJson(completedRecommendedTasksJson) ?: emptySet() } catch (e: Exception) { emptySet() }
     )
 }
 
@@ -56,9 +69,16 @@ fun Crop.toEntity(): CropEntity {
         stageDurationsJson = mapAdapter.toJson(stageDurationsRaw),
         cropType = cropType.name,
         notes = notes,
+        seedAmount = seedAmount,
+        seedUnit = seedUnit,
+        seedCostPerUnit = seedCostPerUnit,
         isActive = isActive,
+        isHarvested = isHarvested,
+        harvestedAt = harvestedAt,
         synced = isSynced,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        customTasksJson = customTasksAdapter.toJson(customTasks),
+        completedRecommendedTasksJson = stringSetAdapter.toJson(completedRecommendedTasks)
     )
 }
 
@@ -73,7 +93,11 @@ fun CropLogEntity.toDomain(): CropLog = CropLog(
     quantity = quantity,
     unit = unit,
     timestamp = timestamp,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    productName = productName,
+    unitCostPhp = unitCostPhp,
+    govtApproved = govtApproved,
+    remarks = remarks
 )
 
 fun CropLog.toEntity(): CropLogEntity = CropLogEntity(
@@ -84,7 +108,11 @@ fun CropLog.toEntity(): CropLogEntity = CropLogEntity(
     imageUri = imageUri,
     quantity = quantity,
     unit = unit,
-    timestamp = timestamp
+    timestamp = timestamp,
+    productName = productName,
+    unitCostPhp = unitCostPhp,
+    govtApproved = govtApproved,
+    remarks = remarks
 )
 
 // ─── WeatherCacheEntity ↔ WeatherData ───────────────────────────────────────

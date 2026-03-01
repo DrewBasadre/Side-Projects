@@ -9,7 +9,7 @@ import retrofit2.http.Query
 
 /**
  * Gemini API service for cloud AI (Tier 2).
- * Uses generateContent endpoint with the gemini-1.5-flash model for fast, cost-effective inference.
+ * Uses generateContent endpoint with the gemini-2.5-flash model for fast, cost-effective inference.
  *
  * API key is injected via BuildConfig and never hardcoded.
  */
@@ -17,7 +17,7 @@ interface GeminiApiService {
 
     @POST("models/{model}:generateContent")
     suspend fun generateContent(
-        @Path("model") model: String = "gemini-1.5-flash",
+        @Path("model") model: String = "gemini-2.5-flash",
         @Query("key") apiKey: String,
         @Body request: GeminiRequest
     ): GeminiResponse
@@ -60,7 +60,7 @@ data class GeminiResponse(
     val candidates: List<GeminiCandidate>?
 ) {
     fun extractText(): String =
-        candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: ""
+        candidates?.firstOrNull()?.content?.parts?.joinToString("") { it.text ?: "" } ?: ""
 }
 
 @JsonClass(generateAdapter = true)

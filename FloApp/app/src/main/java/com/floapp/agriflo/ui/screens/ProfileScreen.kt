@@ -12,6 +12,9 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,48 +26,58 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.floapp.agriflo.ui.theme.Brand
+import com.floapp.agriflo.ui.theme.BrandHeader
 import com.floapp.agriflo.ui.viewmodel.FarmerStats
 import com.floapp.agriflo.ui.viewmodel.ProfileViewModel
 
-// ── Hardcoded profile data ──────────────────────────────────────────────────
-// In a future release, expose these fields from a FarmerProfileRepository backed
-// by Room (or encrypted SharedPreferences for PII). For now they are constants.
-private const val FARMER_NAME     = "Ethan Baltazar"
-private const val FARMER_LOCATION = "Nueva Ecija, Philippines"
-private const val FARMER_INITIALS = "EB"
+// ── Profile data uses ProfileViewModel properties now ──
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    onNavigateToOnboarding: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    var showResetDialog by remember { mutableStateOf(false) }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text("Start Anew?") },
+            text = { Text("Adding a new profile will definitively remove all saved crops, receipts, and settings to start the app entirely anew. This cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResetDialog = false
+                        viewModel.clearAllData {
+                            onNavigateToOnboarding()
+                        }
+                    }
+                ) {
+                    Text("Confirm", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     Scaffold(
+        containerColor = Brand.OffWhite,
         topBar = {
-            // Sub-screen TopAppBar — back arrow required per Material Design guidelines.
-            // Bottom nav tabs must NOT have a back arrow; only sub-screens do.
-            TopAppBar(
-                title = {
-                    Text(
-                        "Farmer Profile",
-                        style      = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+            BrandHeader(
+                title = "Farmer Profile",
+                subtitle = "${viewModel.farmerName} · ${viewModel.farmerLocation.substringBefore(",")}",
+                showBackButton = true,
+                onBack = onBack,
+                leadingIcon = Icons.Filled.Person
             )
         }
     ) { paddingValues ->
@@ -77,7 +90,11 @@ fun ProfileScreen(
         ) {
 
             // ── Profile header ──────────────────────────────────────────────
-            item { ProfileHeader() }
+            item { ProfileHeader(
+                initials = viewModel.farmerInitials,
+                name = viewModel.farmerName,
+                location = viewModel.farmerLocation
+            ) }
 
             // ── Stats row ───────────────────────────────────────────────────
             item {
@@ -146,6 +163,26 @@ fun ProfileScreen(
                     onClick = {}
                 )
             }
+
+            // ── Section divider ─────────────────────────────────────────────
+            item {
+                Text(
+                    "Danger Zone",
+                    style    = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color    = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                )
+            }
+            item {
+                ProfileListItem(
+                    icon    = Icons.Filled.PersonAdd,
+                    label   = "Add New Profile / Start Anew",
+                    sublabel = "Clears all farm data to switch to a new user",
+                    tint    = MaterialTheme.colorScheme.error,
+                    onClick = { showResetDialog = true }
+                )
+            }
         }
     }
 }
@@ -153,7 +190,11 @@ fun ProfileScreen(
 // ── Profile header ─────────────────────────────────────────────────────────────
 
 @Composable
-private fun ProfileHeader() {
+private fun ProfileHeader(
+    initials: String,
+    name: String,
+    location: String
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -185,7 +226,7 @@ private fun ProfileHeader() {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text  = FARMER_INITIALS,
+                    text  = initials,
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
@@ -196,7 +237,7 @@ private fun ProfileHeader() {
 
             // Farmer name
             Text(
-                text       = FARMER_NAME,
+                text       = name,
                 style      = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -213,7 +254,7 @@ private fun ProfileHeader() {
                 )
                 Spacer(Modifier.width(3.dp))
                 Text(
-                    FARMER_LOCATION,
+                    location,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )

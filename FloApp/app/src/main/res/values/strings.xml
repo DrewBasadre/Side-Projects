@@ -5,7 +5,7 @@
   App name and language list labels are intentionally NOT translated anywhere.
 -->
 <resources>
-    <string name="app_name">Ani.PH</string>
+    <string name="app_name">Agri.ph</string>
 
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>

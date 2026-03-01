@@ -45,6 +45,7 @@ class WeatherViewModel @Inject constructor(
     // ── 7-Day Forecast (Room Flow — emits immediately from cache) ─────────────
 
     val forecasts: StateFlow<List<WeatherData>> = weatherRepository.get7DayForecast()
+        .onEach { android.util.Log.e("AgrifloWeather", "ViewModel collected forecasts size: ${it.size}") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val criticalAdvisory: StateFlow<WeatherAdvisory?> = forecasts.map { list ->
@@ -63,6 +64,9 @@ class WeatherViewModel @Inject constructor(
             // Seed mock data immediately so both tabs are never blank.
             // Real API data will overwrite when the network call in refresh() completes.
             weatherRepository.seedMockDataIfEmpty()
+            val all = weatherRepository.get7DayForecast().first()
+            android.util.Log.e("AgrifloWeather", "Total items in Flow from DB: ${all.size}")
+            all.forEach { android.util.Log.e("AgrifloWeather", "Item date: ${it.date}") }
         }
         refresh()
     }

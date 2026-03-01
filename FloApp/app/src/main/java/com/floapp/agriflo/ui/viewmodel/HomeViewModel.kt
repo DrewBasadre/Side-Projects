@@ -34,4 +34,11 @@ class HomeViewModel @Inject constructor(
             started          = SharingStarted.Eagerly,
             initialValue     = emptyList()
         )
+
+    val harvestedCrops: StateFlow<List<Crop>> = cropRepository.getAllHarvestedCrops()
+        .stateIn(
+            scope        = viewModelScope,
+            started      = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 }

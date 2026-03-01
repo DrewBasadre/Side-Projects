@@ -15,7 +15,7 @@ interface WeatherCacheDao {
 
     // ── 7-Day Forecast ────────────────────────────────────────────────────────
 
-    @Query("SELECT * FROM weather_cache WHERE forecastType = 'DAILY_FORECAST' AND date >= :today ORDER BY date ASC LIMIT 7")
+    @Query("SELECT * FROM weather_cache WHERE forecastType = 'DAILY_FORECAST' AND date >= :today ORDER BY date ASC")
     fun get7DayForecast(today: String): Flow<List<WeatherCacheEntity>>
 
     @Query("SELECT * FROM weather_cache WHERE date = :date AND forecastType = 'DAILY_FORECAST' LIMIT 1")
@@ -40,7 +40,7 @@ interface WeatherCacheDao {
      * These are the averaged historical rows stored with forecastType = 'CLIMATOLOGY'.
      * UI collects this immediately on screen load (cache-first / offline-first).
      */
-    @Query("SELECT * FROM weather_cache WHERE forecastType = 'CLIMATOLOGY' ORDER BY date ASC LIMIT 30")
+    @Query("SELECT * FROM weather_cache WHERE forecastType = 'CLIMATOLOGY' ORDER BY date ASC LIMIT 31")
     fun getClimatology(): Flow<List<WeatherCacheEntity>>
 
     /** Wipe old climatology before inserting a fresh batch. */

@@ -14,12 +14,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -28,8 +30,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -113,12 +118,46 @@ fun LandDataScreen(viewModel: LandDataViewModel = hiltViewModel()) {
     // ── Scaffold ──────────────────────────────────────────────────────────────
 
     Scaffold(
+        containerColor = Color(0xFFF2F4F0),
         topBar = {
-            LandDataHeader(
-                locationName   = locationName,
-                isScrolled     = isScrolled,
-                onChangeRegion = { showRegionWarning = true }
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF1B3A1F), Color(0xFF2E7D32))
+                        )
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+            ) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                "Land Data",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            locationName?.let {
+                                Text(
+                                    "📍 $it",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White.copy(alpha = 0.75f),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showRegionWarning = true }) {
+                            Icon(Icons.Filled.Map, "Change region", tint = Color.White)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            }
         }
     ) { paddingValues ->
         Box(
@@ -830,87 +869,142 @@ private fun InfoPill(label: String, sublabel: String) {
     }
 }
 
-// ── Fertilizer Guideline Card ─────────────────────────────────────────────────
+// ── Fertilizer Guideline Card (Aesthetic Version) ─────────────────────────
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FertilizerGuidelineCard(guideline: FertilizerGuideline) {
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        colors   = CardDefaults.elevatedCardColors(containerColor = Color(0xFFF3F7F9)),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp),
         shape    = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(FloBlue50, FloWhite)))
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(16.dp)
         ) {
-            // Header row: crop + season badge
+            // Header row: Title + Expansion Icon
             Row(
-                modifier              = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment     = Alignment.Top
+                verticalAlignment = Alignment.Top
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         guideline.targetCrop,
-                        style      = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1E1E1E)
                     )
                     Text(
                         guideline.season,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FloGreen700
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF2E7D32)
                     )
                 }
-                Icon(Icons.Filled.Science, null, tint = FloGreen700, modifier = Modifier.size(24.dp))
+                
+                // Top-right expansion/collapse icon box (similar to mockup's beaker/arrow)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(Color(0xFF00796B), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.KeyboardArrowUp,
+                        contentDescription = "Collapse",
+                        tint = Color.White
+                    )
+                }
             }
 
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = Color.Black.copy(alpha = 0.05f))
+            Spacer(Modifier.height(16.dp))
 
-            // Nutrient pills row
+            // Subtitle
             Text(
                 "RECOMMENDED AMOUNTS (per hectare)",
-                style     = MaterialTheme.typography.labelSmall,
-                color     = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                letterSpacing = 1.sp
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF888888),
+                letterSpacing = 1.sp,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NutrientBadge(element = "N", amount = guideline.nitrogenKgPerHa,   color = Color(0xFF1B5E20))
-                NutrientBadge(element = "P", amount = guideline.phosphorusKgPerHa, color = Color(0xFF880E4F))
-                NutrientBadge(element = "K", amount = guideline.potassiumKgPerHa,  color = Color(0xFF0D47A1))
-            }
-            guideline.zincKgPerHa?.let { zn ->
-                Spacer(Modifier.height(6.dp))
-                NutrientBadge(element = "Zn", amount = zn, color = Color(0xFF4A148C))
-            }
-
             Spacer(Modifier.height(12.dp))
 
-            // Application notes
+            // Nutrient Badges (N, P, K, Zn)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NutrientBadge(
+                    element = "N",
+                    amount = guideline.nitrogenKgPerHa,
+                    pillColor = Color(0xFFE0F2F1),
+                    iconBgColor = Color(0xFF1B5E20),
+                    textColor = Color(0xFF004D40)
+                )
+                NutrientBadge(
+                    element = "P",
+                    amount = guideline.phosphorusKgPerHa,
+                    pillColor = Color(0xFFFCE4EC),
+                    iconBgColor = Color(0xFF880E4F),
+                    textColor = Color(0xFF880E4F)
+                )
+                
+                if (!guideline.potassiumKgPerHa.isNullOrEmpty() && guideline.potassiumKgPerHa != "0") {
+                    NutrientBadge(
+                        element = "K",
+                        amount = guideline.potassiumKgPerHa,
+                        pillColor = Color(0xFFE3F2FD),
+                        iconBgColor = Color(0xFF0D47A1),
+                        textColor = Color(0xFF0D47A1)
+                    )
+                }
+
+                guideline.zincKgPerHa?.let { zn ->
+                    NutrientBadge(
+                        element = "Zn",
+                        amount = zn,
+                        pillColor = Color(0xFFF3E5F5),
+                        iconBgColor = Color(0xFF4A148C),
+                        textColor = Color(0xFF4A148C),
+                        isZn = true
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
             Text(
                 "APPLICATION SCHEDULE",
-                style     = MaterialTheme.typography.labelSmall,
-                color     = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                letterSpacing = 1.sp
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF888888),
+                letterSpacing = 1.sp,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
+
+            // Green Card for the Application Notes
             Card(
-                colors   = CardDefaults.cardColors(containerColor = FloGreen50),
-                shape    = RoundedCornerShape(10.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     guideline.applicationNotes,
-                    style    = MaterialTheme.typography.bodySmall,
-                    color    = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    modifier = Modifier.padding(10.dp)
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF2E7D32),
+                    modifier = Modifier.padding(16.dp),
+                    lineHeight = 22.sp
                 )
             }
 
-            // Source attribution
+            Spacer(Modifier.height(16.dp))
+
             Text(
                 "Source: ${guideline.source}",
                 style = MaterialTheme.typography.labelSmall,
@@ -921,33 +1015,40 @@ private fun FertilizerGuidelineCard(guideline: FertilizerGuideline) {
 }
 
 @Composable
-private fun NutrientBadge(element: String, amount: String, color: Color) {
+private fun NutrientBadge(
+    element: String,
+    amount: String,
+    pillColor: Color,
+    iconBgColor: Color,
+    textColor: Color,
+    isZn: Boolean = false
+) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = color.copy(alpha = 0.1f),
+        shape = RoundedCornerShape(8.dp),
+        color = pillColor,
         modifier = Modifier.wrapContentWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(end = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = color
+                shape = RoundedCornerShape(8.dp),
+                color = iconBgColor
             ) {
                 Text(
                     element,
-                    style      = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color      = Color.White,
-                    modifier   = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                 )
             }
             Spacer(Modifier.width(6.dp))
             Text(
                 amount,
-                style = MaterialTheme.typography.bodySmall,
-                color = color
+                style = MaterialTheme.typography.bodyMedium,
+                color = textColor
             )
         }
     }

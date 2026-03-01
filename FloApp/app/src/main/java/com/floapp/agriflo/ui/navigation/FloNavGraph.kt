@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -49,6 +51,7 @@ fun FloNavGraph(
         FloDestination.Logging.route,
         FloDestination.HarvestForecast.route,
         FloDestination.Profile.route,
+        FloDestination.FarmInputDetail.route,
     )
 
     CompositionLocalProvider(LocalLanguage provides language) {
@@ -66,24 +69,31 @@ fun FloNavGraph(
         Scaffold(
             bottomBar = {
                 if (showBottomBar) {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF2E7D32),
+                        tonalElevation = 8.dp
+                    ) {
                         bottomNavItems.forEach { item ->
+                            val isSelected = currentDestination
+                                ?.hierarchy
+                                ?.any { it.route == item.destination.route } == true
                             NavigationBarItem(
                                 icon = {
                                     Icon(
                                         item.icon,
-                                        contentDescription = navLabels[item.destination.route]
+                                        contentDescription = navLabels[item.destination.route],
+                                        tint = if (isSelected) Color(0xFF2E7D32) else Color(0xFF9E9E9E)
                                     )
                                 },
                                 label = {
                                     Text(
                                         navLabels[item.destination.route] ?: item.labelEn,
-                                        style = MaterialTheme.typography.labelSmall
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSelected) Color(0xFF2E7D32) else Color(0xFF9E9E9E)
                                     )
                                 },
-                                selected = currentDestination
-                                    ?.hierarchy
-                                    ?.any { it.route == item.destination.route } == true,
+                                selected = isSelected,
                                 onClick = {
                                     navController.navigate(item.destination.route) {
                                         popUpTo(navController.graph.findStartDestination().id) {
@@ -92,7 +102,13 @@ fun FloNavGraph(
                                         launchSingleTop = true
                                         restoreState = true
                                     }
-                                }
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color(0xFF2E7D32),
+                                    indicatorColor = Color(0xFFE8F5E9),
+                                    unselectedIconColor = Color(0xFF9E9E9E),
+                                    unselectedTextColor = Color(0xFF9E9E9E)
+                                )
                             )
                         }
                     }
@@ -101,9 +117,18 @@ fun FloNavGraph(
         ) { innerPadding ->
             NavHost(
                 navController = navController,
-                startDestination = FloDestination.Home.route,
+                startDestination = if (appViewModel.isProfileCreated) FloDestination.Home.route else FloDestination.Onboarding.route,
                 modifier = Modifier.padding(innerPadding)
             ) {
+                composable(FloDestination.Onboarding.route) {
+                    OnboardingScreen(
+                        onComplete = {
+                            navController.navigate(FloDestination.Home.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
+                    )
+                }
                 composable(FloDestination.Home.route) {
                     HomeScreen(
                         onCropSelected = { cropId ->
@@ -117,7 +142,12 @@ fun FloNavGraph(
                 composable(FloDestination.Profile.route) {
                     ProfileScreen(
                         onBack         = { navController.popBackStack() },
-                        onOpenSettings = { navController.navigate(FloDestination.Settings.route) }
+                        onOpenSettings = { navController.navigate(FloDestination.Settings.route) },
+                        onNavigateToOnboarding = {
+                            navController.navigate(FloDestination.Onboarding.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
                     )
                 }
                 composable(FloDestination.Settings.route) {
@@ -133,13 +163,33 @@ fun FloNavGraph(
                     val cropId = backStack.arguments?.getString("cropId") ?: return@composable
                     CropWheelScreen(
                         cropId = cropId,
+                        onBack         = { navController.popBackStack() },
                         onLogActivity  = { navController.navigate(FloDestination.Logging.createRoute(cropId)) },
                         onViewForecast = { navController.navigate(FloDestination.HarvestForecast.createRoute(cropId)) }
                     )
                 }
                 composable(FloDestination.Logging.route) { backStack ->
                     val cropId = backStack.arguments?.getString("cropId") ?: return@composable
-                    LoggingScreen(cropId = cropId, onBack = { navController.popBackStack() })
+                    LoggingScreen(
+                        cropId = cropId,
+                        onBack = { navController.popBackStack() },
+                        onNeedsDetails = { cid, logId, isFertilizer ->
+                            navController.navigate(
+                                FloDestination.FarmInputDetail.createRoute(cid, logId, isFertilizer)
+                            )
+                        }
+                    )
+                }
+                composable(FloDestination.FarmInputDetail.route) { backStack ->
+                    val cropId       = backStack.arguments?.getString("cropId") ?: return@composable
+                    val logId        = backStack.arguments?.getString("logId") ?: return@composable
+                    val isFertilizer = backStack.arguments?.getString("isFertilizer")?.toBooleanStrictOrNull() ?: true
+                    FarmInputDetailScreen(
+                        cropId       = cropId,
+                        logId        = logId,
+                        isFertilizer = isFertilizer,
+                        onBack       = { navController.popBackStack() }
+                    )
                 }
                 composable(FloDestination.Weather.route) {
                     WeatherScreen()

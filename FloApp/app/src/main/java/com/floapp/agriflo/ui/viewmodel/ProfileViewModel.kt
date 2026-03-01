@@ -4,8 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.floapp.agriflo.domain.model.Crop
 import com.floapp.agriflo.domain.repository.CropRepository
+import com.floapp.agriflo.data.local.FloDatabase
+import com.floapp.agriflo.data.preference.ProfilePreferenceManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -20,8 +24,14 @@ data class FarmerStats(
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val cropRepository: CropRepository
+    private val cropRepository: CropRepository,
+    private val profilePrefs: ProfilePreferenceManager,
+    private val database: FloDatabase
 ) : ViewModel() {
+
+    val farmerName = profilePrefs.farmerName
+    val farmerLocation = profilePrefs.farmerLocation
+    val farmerInitials = farmerName.split(" ").mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString("")
 
     /**
      * Live list of all active crops — source of truth for stats.
@@ -47,4 +57,14 @@ class ProfileViewModel @Inject constructor(
             )
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FarmerStats(0, 0.0, 0))
+
+    fun clearAllData(onComplete: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            database.clearAllTables()
+            profilePrefs.clearProfile()
+            launch(Dispatchers.Main) {
+                onComplete()
+            }
+        }
+    }
 }

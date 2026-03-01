@@ -18,6 +18,9 @@ class CropRepositoryImpl @Inject constructor(
     override fun getAllActiveCrops(): Flow<List<Crop>> =
         cropDao.getAllActiveCrops().map { entities -> entities.map { it.toDomain() } }
 
+    override fun getAllHarvestedCrops(): Flow<List<Crop>> =
+        cropDao.getAllHarvestedCrops().map { entities -> entities.map { it.toDomain() } }
+
     override fun getCropById(id: String): Flow<Crop?> =
         cropDao.getCropByIdFlow(id).map { it?.toDomain() }
 
@@ -29,6 +32,9 @@ class CropRepositoryImpl @Inject constructor(
 
     override suspend fun softDeleteCrop(id: String) =
         cropDao.softDeleteCrop(id)
+
+    override suspend fun harvestCrop(id: String) =
+        cropDao.markCropHarvested(id)
 
     override suspend fun getCropCount(): Int =
         cropDao.getActiveCropCount()

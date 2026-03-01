@@ -24,8 +24,15 @@ data class CropEntity(
     val stageDurationsJson: String,
     val cropType: String,                    // "RICE", "CORN", "VEGETABLE", "FRUIT"
     val notes: String = "",
+    val seedAmount: Double? = null,
+    val seedUnit: String? = null,
+    val seedCostPerUnit: Double? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val synced: Boolean = false,             // Sync flag for background sync engine
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    val isHarvested: Boolean = false,        // true when crop has been marked as harvested
+    val harvestedAt: Long? = null,           // timestamp when harvested
+    val customTasksJson: String = "[]",
+    val completedRecommendedTasksJson: String = "[]"
 )

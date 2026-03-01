@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
  *   LeafLoadingIndicator()
  *
  *   // With label:
- *   LeafLoadingIndicator(label = "Flo AI is thinking…")
+ *   LeafLoadingIndicator(label = "Agri AI is thinking…")
  *
  *   // Custom size and color:
  *   LeafLoadingIndicator(size = 64.dp, tint = FloGreen700)

@@ -51,7 +51,7 @@ class WeatherRepositoryImpl @Inject constructor(
         weatherCacheDao.get7DayForecast(LocalDate.now().toString())
             .map { rows ->
                 rows.distinctBy { it.date }   // safety net: deduplicate by date
-                    .take(7)
+                    .take(8)
                     .map { e -> e.toDomain() }
             }
 
@@ -78,6 +78,7 @@ class WeatherRepositoryImpl @Inject constructor(
                 daily.precipitation, daily.windSpeed, daily.uvIndex,
                 "DAILY_FORECAST"
             )
+            android.util.Log.e("AgrifloWeather", "Entities mapped: ${entities.size}, from times: ${daily.time.size}, times: ${daily.time}")
             weatherCacheDao.insertOrReplaceAll(entities)
             weatherCacheDao.deleteExpiredForecasts(LocalDate.now().toString())
             Result.success(Unit)
@@ -101,15 +102,16 @@ class WeatherRepositoryImpl @Inject constructor(
     override suspend fun refreshClimatology(latitude: Double, longitude: Double): Result<Unit> {
         return try {
             val today       = LocalDate.now()
-            val windowStart = today.plusDays(1)
-            val windowEnd   = today.plusDays(30)
+            val windowStart = today.withDayOfMonth(1)
+            val windowEnd   = today.withDayOfMonth(today.lengthOfMonth())
+            val numDays     = windowEnd.dayOfMonth
 
-            val tempMaxBuckets = Array(30) { mutableListOf<Double>() }
-            val tempMinBuckets = Array(30) { mutableListOf<Double>() }
-            val rainBuckets    = Array(30) { mutableListOf<Double>() }
-            val windBuckets    = Array(30) { mutableListOf<Double>() }
-            val uvBuckets      = Array(30) { mutableListOf<Double>() }
-            val dateLabels     = Array(30) { "" }
+            val tempMaxBuckets = Array(numDays) { mutableListOf<Double>() }
+            val tempMinBuckets = Array(numDays) { mutableListOf<Double>() }
+            val rainBuckets    = Array(numDays) { mutableListOf<Double>() }
+            val windBuckets    = Array(numDays) { mutableListOf<Double>() }
+            val uvBuckets      = Array(numDays) { mutableListOf<Double>() }
+            val dateLabels     = Array(numDays) { "" }
 
             for (yearsBack in 1..5) {
                 val histStart = windowStart.minusYears(yearsBack.toLong())
@@ -122,7 +124,7 @@ class WeatherRepositoryImpl @Inject constructor(
                 )
                 val daily = response.daily ?: continue
                 daily.time.forEachIndexed { i, _ ->
-                    if (i >= 30) return@forEachIndexed
+                    if (i >= numDays) return@forEachIndexed
                     if (yearsBack == 1) dateLabels[i] = windowStart.plusDays(i.toLong()).toString()
                     tempMaxBuckets[i].add(daily.tempMax.getOrElse(i) { 32.0 })
                     tempMinBuckets[i].add(daily.tempMin.getOrElse(i) { 24.0 })
@@ -132,7 +134,7 @@ class WeatherRepositoryImpl @Inject constructor(
                 }
             }
 
-            val entities = (0 until 30)
+            val entities = (0 until numDays)
                 .filter { dateLabels[it].isNotEmpty() }
                 .map { i ->
                     val tempMax = tempMaxBuckets[i].averageOrDefault(32.0)
@@ -180,16 +182,16 @@ class WeatherRepositoryImpl @Inject constructor(
     override suspend fun seedMockDataIfEmpty() {
         val today = LocalDate.now().toString()
 
-        // 7-day forecast — purge stale rows first, then re-seed if fewer than 7 current rows remain
+        // 7-day forecast — purge stale rows first, then re-seed if fewer than 8 current rows remain
         weatherCacheDao.deleteExpiredForecasts(today)
-        if (weatherCacheDao.getForecastCount() < 7) {
+        if (weatherCacheDao.getForecastCount() < 8) {
             val mockForecast = WeatherMockDataGenerator.generate7DayForecast(weatherInterpreter)
             weatherCacheDao.insertOrReplaceAll(mockForecast)
         }
         // 30-day climatology
         if (weatherCacheDao.getClimatologyLastFetchTimestamp() == null) {
             val mockClimatology = WeatherMockDataGenerator.generateClimatology(
-                days = 30,
+                days = LocalDate.now().lengthOfMonth(),
                 weatherInterpreter = weatherInterpreter
             )
             weatherCacheDao.insertOrReplaceAll(mockClimatology)

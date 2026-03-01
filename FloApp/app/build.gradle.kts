@@ -132,9 +132,6 @@ dependencies {
     // ─── WorkManager ───────────────────────────────────────────────────────────
     implementation(libs.workmanager.ktx)
 
-    // ─── ML Kit OCR ────────────────────────────────────────────────────────────
-    implementation(libs.mlkit.text.recognition)
-
     // ─── ONNX Runtime ──────────────────────────────────────────────────────────
     implementation(libs.onnx.runtime)
 

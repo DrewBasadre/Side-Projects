@@ -17,7 +17,7 @@ interface WeatherApiService {
         @Query("longitude")    longitude:   Double,
         @Query("daily")        daily:       String = "temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,uv_index_max",
         @Query("hourly")       hourly:      String = "relativehumidity_2m",
-        @Query("forecast_days") forecastDays: Int   = 7,
+        @Query("forecast_days") forecastDays: Int   = 8,
         @Query("timezone")     timezone:    String = "Asia/Manila"
     ): WeatherForecastResponse
 }

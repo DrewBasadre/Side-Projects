@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -117,11 +119,70 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
     val isScrolled = listState.firstVisibleItemIndex > 0
 
     Scaffold(
+        containerColor = Color(0xFFF2F4F0),
         topBar = {
-            WeatherHeader(
-                locationName = locationName,
-                isScrolled   = isScrolled
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF1B3A1F), Color(0xFF2E7D32))
+                        )
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Color.White.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Cloud, null,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Weather Outlook",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        locationName?.let {
+                            Text(
+                                "📍 $it",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.75f),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    // Profile avatar
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Color(0xFF2E7D32)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "EB",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
     ) { paddingValues ->
         Box(
@@ -326,8 +387,8 @@ private fun WeatherTabRow(activeTab: WeatherTab, onTabSelected: (WeatherTab) -> 
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         val tabs = listOf(
-            WeatherTab.FORECAST_7     to "🌤 7-Day Forecast",
-            WeatherTab.CLIMATOLOGY_30 to "📊 30-Day Outlook"
+            WeatherTab.FORECAST_7     to "🌤 8-Day Forecast",
+            WeatherTab.CLIMATOLOGY_30 to "📊 Monthly Outlook"
         )
         tabs.forEach { (tab, label) ->
             val selected = tab == activeTab
@@ -564,7 +625,7 @@ private fun ClimatologyInfoBanner() {
             Icon(Icons.Filled.Info, null, tint = FloGreen700, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                "Based on 5-year historical averages for the same 30-day window. " +
+                "Based on 5-year historical averages for the current month. " +
                 "Use this for long-term crop planning.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
@@ -590,7 +651,7 @@ private fun EmptyClimatologyCard(isLoading: Boolean) {
                 Spacer(Modifier.height(8.dp))
                 Text("No outlook cached", style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "Tap Refresh to fetch the 30-day outlook from 5-year history",
+                    "Tap Refresh to fetch the monthly outlook from 5-year history",
                     style     = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color     = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)

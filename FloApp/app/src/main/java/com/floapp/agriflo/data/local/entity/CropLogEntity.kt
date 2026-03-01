@@ -35,6 +35,15 @@ data class CropLogEntity(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val synced: Boolean = false,
+    // ── Farm-input detail fields (FERTILIZER / PESTICIDE logs only) ──────────
+    /** Display name of the input product, e.g. "Urea 46-0-0", "Chlorpyrifos 500 EC" */
+    val productName: String? = null,
+    /** Unit cost in Philippine Pesos, e.g. 500.00 */
+    val unitCostPhp: Double? = null,
+    /** Whether the product is government (DA / FPA) approved */
+    val govtApproved: Boolean? = null,
+    /** Free-form remarks or application notes */
+    val remarks: String? = null,
     /**
      * CRITICAL: This flag is never set to true. Logs may be soft-deleted
      * only via explicit user action, never by the sync engine.
